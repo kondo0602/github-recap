@@ -1,34 +1,276 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { toPng, toBlob } from 'html-to-image'
+import { Download, Clipboard, Github, Forward, ArrowRight, Loader, Check } from '@nsmr/pixelart-react'
+import { fetchGitHubRecap, type GitHubRecap } from './services/github'
+import { formatDateShort } from './utils/date'
+import { StatCard } from './components/stat-card/stat-card'
+import { TopRepositories } from './components/top-repositories/top-repositories'
+import { UserHeader } from './components/user-header/user-header'
+import { WeeklyActivity } from './components/weekly-activity/weekly-activity'
+import { WeekdayWeekend } from './components/weekday-weekend/weekday-weekend'
+import { ColorPicker } from './components/color-picker/color-picker'
 import './App.css'
 
+const DEFAULT_ACCENT_COLOR = 'var(--color-green-500)'
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [username, setUsername] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [recap, setRecap] = useState<GitHubRecap | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT_COLOR)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  const fetchRecap = useCallback(async (id: string) => {
+    setLoading(true)
+    setError(null)
+
+    try {
+      const recapData = await fetchGitHubRecap(id)
+      setRecap(recapData)
+      window.history.pushState({}, '', `/${id}`)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'An error occurred'
+      setError(message)
+      console.error('Error fetching recap:', message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const path = window.location.pathname
+    const id = path.slice(1)
+    if (id) {
+      setUsername(id)
+      fetchRecap(id)
+    }
+  }, [fetchRecap])
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const path = window.location.pathname
+      const id = path.slice(1)
+      if (id) {
+        setUsername(id)
+        fetchRecap(id)
+      } else {
+        setRecap(null)
+        setUsername('')
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [fetchRecap])
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!username.trim()) return
+    fetchRecap(username.trim())
+  }
+
+  const handleDownload = async () => {
+    if (!cardRef.current || !recap) return
+
+    try {
+      const dataUrl = await toPng(cardRef.current, {
+        backgroundColor: '#161b22',
+        pixelRatio: 1,
+        width: 1200,
+        height: 628,
+      })
+
+      const link = document.createElement('a')
+      link.download = `github-recap-${recap.user.login}-2025.png`
+      link.href = dataUrl
+      link.click()
+    } catch (err) {
+      console.error('Failed to download image:', err)
+    }
+  }
+
+  const handleCopy = async () => {
+    if (!cardRef.current) return
+
+    try {
+      const blob = await toBlob(cardRef.current, {
+        backgroundColor: '#161b22',
+        pixelRatio: 1,
+        width: 1200,
+        height: 628,
+      })
+
+      if (blob) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ])
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }
+    } catch (err) {
+      console.error('Failed to copy image:', err)
+    }
+  }
+
+  const handleShare = async () => {
+    if (!cardRef.current || !recap) return
+
+    try {
+      const blob = await toBlob(cardRef.current, {
+        backgroundColor: '#161b22',
+        pixelRatio: 1,
+        width: 1200,
+        height: 628,
+      })
+
+      if (blob) {
+        const file = new File([blob], `github-recap-${recap.user.login}-2025.png`, { type: 'image/png' })
+        await navigator.share({
+          files: [file],
+          title: 'GitHub Recap 2025',
+          text: `Check out my GitHub Recap 2025!`,
+        })
+      }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        console.error('Failed to share:', err)
+      }
+    }
+  }
+
+  const isMobile = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  const canShare = isMobile && 'share' in navigator && 'canShare' in navigator
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
+    <div className={`container${!recap ? ' centered' : ''}`}>
+      <h1 className="title">GitHub Recap 2025</h1>
+      {!recap && (
+        <>
+          <p className="description">Enter GitHub username.<br />Let's see your GitHub Journey!</p>
+          <form onSubmit={handleSearch} className="search-form">
+            <label htmlFor="username" className="visually-hidden">GitHub Username</label>
+            <input
+              id="username"
+              type="text"
+              className="search-form__input"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
+              placeholder="username"
+            />
+            <button type="submit" className="search-form__button" disabled={loading || !username.trim()}>
+              {loading ? <Loader className="search-form__icon search-form__icon--loading" /> : <ArrowRight className="search-form__icon" />}
+            </button>
+          </form>
+          <a href="https://github.com/kondo0602/github-recap" target="_blank" rel="noopener noreferrer" className="github-link">
+            <Github className="github-link__icon" /> GitHub Repository
+          </a>
+        </>
+      )}
+
+      {error && <p className="error">{error}</p>}
+
+      {recap && (
+        <div key={recap.user.login} className="fade-in-up recap-card-container">
+          <div className="recap-card" ref={cardRef}>
+            <div className="recap-card__header">
+              <UserHeader
+                avatarUrl={recap.user.avatarUrl}
+                name={recap.user.name}
+                login={recap.user.login}
+              />
+              <WeeklyActivity weeklyActivity={recap.weeklyActivity} />
+            </div>
+
+            <div className="recap-card__left">
+              <div className="recap-card__stats-row">
+                <StatCard
+                  label="CONTRIBUTIONS"
+                  value={recap.totalContributions}
+                  subLabel={recap.worldRankingPercent ? `TOP ${recap.worldRankingPercent}%` : undefined}
+                  className="stat-card--green-1"
+                />
+                <StatCard
+                  label="MOST ACTIVE DAY"
+                  value={recap.bestDay.contributions > 0 ? recap.bestDay.contributions : '-'}
+                  subLabel={recap.bestDay.contributions > 0 ? formatDateShort(recap.bestDay.date) : undefined}
+                  className="stat-card--green-2"
+                />
+              </div>
+              <div className="recap-card__stats-row">
+                <StatCard
+                  label="LONGEST STREAK"
+                  value={recap.longestStreak.days}
+                  subLabel={recap.longestStreak.days > 0 ? `${formatDateShort(recap.longestStreak.startDate)} – ${formatDateShort(recap.longestStreak.endDate)}` : undefined}
+                  className="stat-card--green-3"
+                />
+                <StatCard
+                  label="TOP LANGUAGE"
+                  value={recap.languages[0]?.name ?? '-'}
+                  subLabel={recap.languages[0] ? `${recap.languages[0].percentage}% of all` : undefined}
+                  className="stat-card--green-4"
+                />
+              </div>
+            </div>
+
+            <div className="recap-card__right">
+              <TopRepositories repositories={recap.topRepositories} />
+            </div>
+
+            <div className="recap-card__bottom">
+              <WeekdayWeekend
+                weekdayContributions={recap.weekdayVsWeekend.weekdayContributions}
+                weekendContributions={recap.weekdayVsWeekend.weekendContributions}
+              />
+            </div>
+
+            <footer className="recap-card__footer">
+              <Github className="recap-card__branding-icon" />
+              github-recap.app
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {recap && (
+        <div className="action-buttons fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <ColorPicker value={accentColor} onChange={setAccentColor} />
+          <div className="action-buttons__row">
+            {canShare ? (
+              <button
+                className="action-buttons__button"
+                onClick={handleShare}
+              >
+                <Forward className="action-buttons__icon" /> SHARE
+              </button>
+            ) : (
+              <>
+                <button
+                  className="action-buttons__button"
+                  onClick={handleDownload}
+                >
+                  <Download className="action-buttons__icon" /> PNG
+                </button>
+                <button
+                  className={`action-buttons__button${copied ? ' action-buttons__button--copied' : ''}`}
+                  onClick={handleCopy}
+                  disabled={copied}
+                >
+                  {copied ? (
+                    <><Check className="action-buttons__icon" /> Copied!</>
+                  ) : (
+                    <><Clipboard className="action-buttons__icon" /> COPY</>
+                  )}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
   )
 }
 

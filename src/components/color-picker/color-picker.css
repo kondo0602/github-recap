@@ -1,0 +1,32 @@
+.color-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.color-picker__preset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.color-picker__preset:hover {
+  transform: scale(1.2);
+}
+
+.color-picker__preset-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.color-picker__preset--active .color-picker__preset-icon {
+  width: 24px;
+  height: 24px;
+}
