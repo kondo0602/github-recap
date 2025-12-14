@@ -1,75 +1,55 @@
-# React + TypeScript + Vite
+# GitHub Recap 2025
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Your GitHub activity visualized. 
+Enter a GitHub username and see your 2025 contributions at a glance.
 
-Currently, two official plugins are available:
+<img width="1200" height="628" alt="image" src="https://github.com/user-attachments/assets/08b77689-8e90-4d0b-b076-67ec621d1218" />
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- 🔓 No login required - just enter a username
+- 📊 Total contributions and world ranking percentage
+- 🔥 Most active day and longest streak
+- 💻 Top language usage
+- 📈 Weekly activity chart
+- 🏆 Top repositories by commits
+- 📅 Weekday vs Weekend contribution breakdown
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## Development
 
-Note: This will impact Vite dev & build performances.
+### Setup
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Create `.dev.vars` from the example:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+cp .dev.vars.example .dev.vars
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Add your GitHub Personal Access Token to `.dev.vars`:
+
+```env
+GITHUB_TOKEN=your_github_personal_access_token
+```
+
+### Run Development Server
+
+```bash
+# Frontend + API (full local environment)
+pnpm preview
+```
+
+## Release
+
+```bash
+pnpm release
+```
+
+For first-time deployment, set the production secret:
+
+```bash
+npx wrangler pages secret put GITHUB_TOKEN
 ```
