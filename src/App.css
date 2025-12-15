@@ -187,6 +187,7 @@
   padding: 1.25rem;
   text-align: center;
   box-sizing: border-box;
+  font-family: 'Press Start 2P', monospace;
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: auto auto auto auto;

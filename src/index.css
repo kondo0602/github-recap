@@ -2,6 +2,14 @@
 @import 'kondo-tokens' layer(settings);
 @import 'modern-normalize' layer(generics);
 
+@font-face {
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/PressStart2P-Latin.woff2') format('woff2');
+}
+
 :root {
   font-family: 'Press Start 2P', cursive;
   line-height: var(--leading-loose);

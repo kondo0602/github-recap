@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { toPng, toBlob } from 'html-to-image'
+import { toPng, toBlob, getFontEmbedCSS } from 'html-to-image'
 import { Download, Clipboard, Github, Forward, ArrowRight, Loader, Check } from '@nsmr/pixelart-react'
 import { fetchGitHubRecap, type GitHubRecap } from './services/github'
 import { formatDateShort } from './utils/date'
@@ -21,6 +21,14 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT_COLOR)
   const cardRef = useRef<HTMLDivElement>(null)
+  const mobileCardRef = useRef<HTMLDivElement>(null)
+
+  const ensurePressStartFontLoaded = useCallback(async () => {
+    const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts
+    if (!fonts?.ready || !fonts?.load) return
+    await fonts.ready
+    await fonts.load("12px 'Press Start 2P'")
+  }, [])
 
   const fetchRecap = useCallback(async (id: string) => {
     setLoading(true)
@@ -75,6 +83,7 @@ function App() {
     if (!cardRef.current || !recap) return
 
     try {
+      await ensurePressStartFontLoaded()
       const dataUrl = await toPng(cardRef.current, {
         backgroundColor: '#161b22',
         pixelRatio: 1,
@@ -95,6 +104,7 @@ function App() {
     if (!cardRef.current) return
 
     try {
+      await ensurePressStartFontLoaded()
       const blob = await toBlob(cardRef.current, {
         backgroundColor: '#161b22',
         pixelRatio: 1,
@@ -115,14 +125,29 @@ function App() {
   }
 
   const handleShare = async () => {
-    if (!cardRef.current || !recap) return
+    if (!mobileCardRef.current || !recap) return
 
     try {
-      const blob = await toBlob(cardRef.current, {
+      const targetElement = mobileCardRef.current
+
+      // Ensure font is loaded before capturing (some mobile browsers may not fully support document.fonts)
+      await ensurePressStartFontLoaded()
+      await new Promise(requestAnimationFrame)
+
+      // Create embedded (data-URL) font CSS once, then force html-to-image to use it.
+      // Note: option name is `fontEmbedCSS` (not fontEmbedCss).
+      const fontEmbedCSS = await getFontEmbedCSS(targetElement, {
+        preferredFontFormat: 'woff2',
+      })
+
+      const blob = await toBlob(targetElement, {
         backgroundColor: '#161b22',
-        pixelRatio: 1,
-        width: 1200,
-        height: 628,
+        pixelRatio: 2,
+        preferredFontFormat: 'woff2',
+        fontEmbedCSS,
+        style: {
+          border: 'none',
+        },
       })
 
       if (blob) {
@@ -174,7 +199,7 @@ function App() {
 
       {recap && (
         <div key={recap.user.login} className="fade-in-up recap-card-container">
-          <div className="recap-card" ref={cardRef}>
+          <div className="recap-card" ref={(el) => { cardRef.current = el; mobileCardRef.current = el; }}>
             <div className="recap-card__header">
               <UserHeader
                 avatarUrl={recap.user.avatarUrl}
