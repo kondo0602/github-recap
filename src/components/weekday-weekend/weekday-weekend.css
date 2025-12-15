@@ -47,15 +47,19 @@
 }
 
 .weekday-weekend__title {
-  font-size: 0;
   color: #e6edf3;
   font-weight: bold;
   text-align: center;
+  font-size: 12px;
+  line-height: 1;
 }
 
-.weekday-weekend__title::after {
-  content: 'VS';
-  font-size: 12px;
+.weekday-weekend__title-short {
+  display: inline;
+}
+
+.weekday-weekend__title-full {
+  display: none;
 }
 
 .weekday-weekend__bar-container {
@@ -100,11 +104,11 @@
     justify-content: flex-start;
   }
 
-  .weekday-weekend__title {
-    font-size: 12px;
+  .weekday-weekend__title-short {
+    display: none;
   }
 
-  .weekday-weekend__title::after {
-    content: none;
+  .weekday-weekend__title-full {
+    display: inline;
   }
 }

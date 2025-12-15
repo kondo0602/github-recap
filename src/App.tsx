@@ -12,6 +12,8 @@ import { ColorPicker } from './components/color-picker/color-picker'
 import './App.css'
 
 const DEFAULT_ACCENT_COLOR = 'var(--color-green-500)'
+const EXPORT_WIDTH = 1200
+const EXPORT_HEIGHT = 628
 
 function App() {
   const [username, setUsername] = useState('')
@@ -22,6 +24,39 @@ function App() {
   const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT_COLOR)
   const cardRef = useRef<HTMLDivElement>(null)
   const mobileCardRef = useRef<HTMLDivElement>(null)
+
+  const withExportCardClone = useCallback(async <T,>(
+    source: HTMLElement,
+    fn: (target: HTMLElement) => Promise<T>,
+  ): Promise<T> => {
+    const wrapper = document.createElement('div')
+    wrapper.className = 'recap-card-container'
+    Object.assign(wrapper.style, {
+      position: 'fixed',
+      left: '-100000px',
+      top: '0',
+      width: `${EXPORT_WIDTH}px`,
+      maxWidth: `${EXPORT_WIDTH}px`,
+      pointerEvents: 'none',
+      opacity: '0',
+      zIndex: '-1',
+    } as Partial<CSSStyleDeclaration>)
+
+    const clone = source.cloneNode(true) as HTMLElement
+    clone.style.width = `${EXPORT_WIDTH}px`
+    clone.style.height = `${EXPORT_HEIGHT}px`
+
+    wrapper.appendChild(clone)
+    document.body.appendChild(wrapper)
+
+    try {
+      // Let layout settle so container queries apply in the offscreen wrapper.
+      await new Promise(requestAnimationFrame)
+      return await fn(clone)
+    } finally {
+      wrapper.remove()
+    }
+  }, [])
 
   const ensurePressStartFontLoaded = useCallback(async () => {
     const fonts = (document as unknown as { fonts?: FontFaceSet }).fonts
@@ -84,11 +119,11 @@ function App() {
 
     try {
       await ensurePressStartFontLoaded()
-      const dataUrl = await toPng(cardRef.current, {
-        backgroundColor: '#161b22',
-        pixelRatio: 1,
-        width: 1200,
-        height: 628,
+      const dataUrl = await withExportCardClone(cardRef.current, async (exportNode) => {
+        return await toPng(exportNode, {
+          backgroundColor: '#161b22',
+          pixelRatio: 1,
+        })
       })
 
       const link = document.createElement('a')
@@ -105,11 +140,11 @@ function App() {
 
     try {
       await ensurePressStartFontLoaded()
-      const blob = await toBlob(cardRef.current, {
-        backgroundColor: '#161b22',
-        pixelRatio: 1,
-        width: 1200,
-        height: 628,
+      const blob = await withExportCardClone(cardRef.current, async (exportNode) => {
+        return await toBlob(exportNode, {
+          backgroundColor: '#161b22',
+          pixelRatio: 1,
+        })
       })
 
       if (blob) {

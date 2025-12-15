@@ -18,7 +18,10 @@ export function WeekdayWeekend({ weekdayContributions, weekendContributions }: W
           <span className="weekday-weekend__bar-label-value">{weekdayContributions}</span>
         </div>
         <div className="weekday-weekend__bar-graph">
-          <span className="weekday-weekend__title">WEEKDAY VS WEEKEND</span>
+          <div className="weekday-weekend__title" aria-label="WEEKDAY VS WEEKEND">
+            <span className="weekday-weekend__title-short" aria-hidden="true">VS</span>
+            <span className="weekday-weekend__title-full">WEEKDAY VS WEEKEND</span>
+          </div>
           <div className="weekday-weekend__bar-container">
             <div
               className="weekday-weekend__bar-fill weekday-weekend__bar-fill--weekday"
