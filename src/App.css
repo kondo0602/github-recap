@@ -427,12 +427,9 @@
 
 .action-buttons__row {
   display: flex;
+  justify-content: center;
   gap: 0.75rem;
   width: 100%;
-}
-
-.action-buttons__row .action-buttons__button {
-  flex: none;
 }
 
 @media (640px < width) {
@@ -446,10 +443,6 @@
   .action-buttons__row {
     width: auto;
     gap: 1rem;
-  }
-
-  .action-buttons__row .action-buttons__button {
-    flex: none;
   }
 }
 
